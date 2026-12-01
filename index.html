@@ -491,14 +491,17 @@ async function loadData(forceServerReload) {
   }
 }
 
-// ===== Refresh View (re-render current data, NO data reload) =====
+// ===== Refresh View (force reload latest data from server) =====
 function refreshView() {
-  currentPage = 1;
-  document.getElementById('searchInput').value = '';
-  doSearch();
   const btn = document.getElementById('refreshBtn');
-  btn.textContent = '✅ 已刷新';
-  setTimeout(() => { btn.textContent = '🔄 刷新'; }, 800);
+  btn.textContent = '⏳ 刷新中...';
+  loadData(true).then(() => {
+    currentPage = 1;
+    document.getElementById('searchInput').value = '';
+    doSearch();
+    btn.textContent = '✅ 已刷新';
+    setTimeout(() => { btn.textContent = '🔄 刷新'; }, 800);
+  });
 }
 
 // ===== Reset to Original Data (clear cache + reload from server) =====
@@ -526,9 +529,12 @@ function initApp() {
   switchMode(currentMode);
   doSearch();
 
-  window.addEventListener('scroll', () => {
-    document.getElementById('backTop').classList.toggle('show', window.scrollY > 300);
-  });
+  if (!window._scrollListenerAdded) {
+    window._scrollListenerAdded = true;
+    window.addEventListener('scroll', () => {
+      document.getElementById('backTop').classList.toggle('show', window.scrollY > 300);
+    });
+  }
 }
 
 // ===== Update Header =====
@@ -865,7 +871,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ===== Init =====
 setupUpload();
-loadData();
+// 云端模式（手机端）强制从服务器拉取最新数据，避免 localStorage 旧缓存挡住云端更新
+loadData(window.location.protocol === 'https:');
 checkServiceStatus();
 
 // ===== Service Status Check =====
